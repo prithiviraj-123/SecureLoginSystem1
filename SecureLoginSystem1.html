@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Secure Student Login System</title>
+
+<style>
+/* ─── RESET ─── */
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  background:#0a0f1a;
+  color:#e2e8f8;
+  font-family:Courier New;
+}
+
+/* ─── WRAPPER ─── */
+.wrapper{
+  max-width:1100px;
+  margin:auto;
+  padding:20px;
+}
+
+/* ─── HEADER ─── */
+.header{text-align:center;margin-bottom:20px;}
+h1 span{color:#00e5b0;}
+
+/* ─── GRID ─── */
+.main-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+
+/* ─── CARD ─── */
+.form-card{
+  background:#111827;
+  padding:20px;
+  border-radius:10px;
+  border:1px solid #1e2d45;
+}
+
+/* ─── INPUT ─── */
+input{
+  width:100%;
+  padding:10px;
+  margin:8px 0;
+  background:#0a0f1a;
+  border:1px solid #1e2d45;
+  color:white;
+}
+
+/* ─── BUTTON ─── */
+button{
+  width:100%;
+  padding:10px;
+  background:#00e5b0;
+  border:none;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+/* ─── TABLE ─── */
+table{width:100%;border-collapse:collapse;}
+td,th{
+  border:1px solid #1e2d45;
+  padding:8px;
+}
+
+/* ─── FOOTER ─── */
+footer{
+  position:fixed;
+  bottom:0;
+  width:100%;
+  background:#000;
+  color:#aaa;
+  display:flex;
+  justify-content:space-between;
+  padding:5px 20px;
+  font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+<div class="header">
+<h1>Secure Student <span>Login System</span></h1>
+<p>Role-based Authentication · SHA-256 · API Simulation</p>
+</div>
+
+<div class="main-grid">
+
+<!-- LOGIN -->
+<div class="form-card">
+<h3>Login</h3>
+<input id="l_user" placeholder="Username">
+<input type="password" id="l_pass" placeholder="Password">
+<button onclick="doLogin()">Login</button>
+</div>
+
+<!-- REGISTER -->
+<div class="form-card">
+<h3>Register</h3>
+<input id="r_name" placeholder="Full Name">
+<input id="r_user" placeholder="Username">
+<input type="password" id="r_pass" placeholder="Password">
+<input type="password" id="r_pass2" placeholder="Confirm Password">
+<button onclick="doRegister()">Register</button>
+</div>
+
+</div>
+
+<!-- TABLE -->
+<div class="form-card" style="margin-top:20px;">
+<h3>Registered Users</h3>
+<table>
+<thead>
+<tr><th>#</th><th>Username</th><th>Name</th><th>Role</th></tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+
+</div>
+
+<footer>
+<span>Mini Project</span>
+<span>SDG 4 · SDG 9 · SDG 10</span>
+</footer>
+
+<script>
+
+// ── DATABASE ──
+let DB=[];
+
+// ── HASH FUNCTION ──
+async function sha256(str){
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+// ── LOAD DEMO USERS ──
+window.onload=async ()=>{
+  let demo=[
+    {name:"Raj",user:"raj",pass:"1234"},
+    {name:"Admin",user:"admin",pass:"admin"}
+  ];
+
+  for(let u of demo){
+    let hash=await sha256(u.pass);
+    DB.push({name:u.name,username:u.user,hash,role:"student"});
+  }
+  render();
+};
+
+// ── REGISTER ──
+async function doRegister(){
+  let n=r_name.value.trim();
+  let u=r_user.value.trim();
+  let p=r_pass.value;
+  let c=r_pass2.value;
+
+  if(!n||!u||!p||!c){alert("Fill all fields");return;}
+  if(p!==c){alert("Password mismatch");return;}
+  if(DB.find(x=>x.username==u)){alert("Username exists");return;}
+
+  let hash=await sha256(p);
+  DB.push({name:n,username:u,hash,role:"student"});
+
+  alert("Registered!");
+  render();
+}
+
+// ── LOGIN ──
+async function doLogin(){
+  let u=l_user.value.trim();
+  let p=l_pass.value;
+
+  let hash=await sha256(p);
+  let user=DB.find(x=>x.username==u);
+
+  if(!user){alert("User not found");return;}
+  if(user.hash!==hash){alert("Wrong password");return;}
+
+  alert("Login success: "+user.name);
+}
+
+// ── RENDER TABLE ──
+function render(){
+  let t=document.getElementById("table");
+  t.innerHTML="";
+
+  DB.forEach((u,i)=>{
+    t.innerHTML+=`
+    <tr>
+      <td>${i+1}</td>
+      <td>${u.username}</td>
+      <td>${u.name}</td>
+      <td>${u.role}</td>
+    </tr>`;
+  });
+}
+
+</script>
+
+</body>
+</html>
